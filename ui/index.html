@@ -1,0 +1,113 @@
+<!doctype html><meta charset="utf-8"><title>Автостекло40</title>
+<style>
+:root{--bg:#171a1f;--card:#232830;--line:#39414d;--tx:#eef2f6;--mut:#9aa6b4;--ac:#6fd3f2;--on:#08222c}
+[data-theme=frost]{--bg:#081a30;--card:#10294a;--line:#24487a;--tx:#eaf5ff;--mut:#94b4d8;--ac:#a8e6ff}
+[data-theme=light]{--bg:#eef2f5;--card:#fff;--line:#cfd8e0;--tx:#17222d;--mut:#596877;--ac:#0b6e99;--on:#fff}
+*{box-sizing:border-box;transition:background-color .35s,color .35s,border-color .35s}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px "Segoe UI Variable","Segoe UI",sans-serif}
+header,nav,.row,.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header{padding:16px 24px;border-bottom:1px solid var(--line)}h1{margin:0;font-size:22px}header small{color:var(--mut);flex:1}
+nav,main{padding:12px 24px}
+button,input,select{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+button{cursor:pointer}button.on,.main{background:var(--ac);color:var(--on);border-color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac)}
+.row{background:var(--card);border-bottom:1px solid var(--line);padding:12px}.row>div{flex:1;min-width:180px}
+.plate{font-weight:700;font-size:17px;border:2px solid var(--tx);border-radius:5px;padding:2px 8px}
+.mut{color:var(--mut)}.badge{border:1px solid var(--ac);color:var(--ac);border-radius:20px;padding:2px 8px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}.box b.big{display:block;font-size:26px}
+.track{height:8px;background:var(--line);border-radius:4px;margin:3px 0 10px}.track i{display:block;height:8px;background:var(--ac);border-radius:4px}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:420px;max-width:100%;overflow:auto;background:var(--card);border-left:1px solid var(--line);padding:20px;transform:translateX(105%);transition:transform .35s ease;z-index:5}
+#drawer.open{transform:none}label{display:block;margin:10px 0;color:var(--mut)}label>input,label>select{display:block;width:100%;margin-top:4px}
+#drawer .bar button{padding:5px 10px}
+dialog{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px}
+#toasts{position:fixed;left:20px;bottom:20px;z-index:9}#toasts div{background:var(--ac);color:var(--on);padding:10px 16px;border-radius:8px;margin-top:8px;animation:in .3s}
+@keyframes in{from{opacity:0;transform:translateY(12px)}}
+canvas{position:fixed;inset:0;pointer-events:none;z-index:2}
+</style>
+<body><canvas id="fx"></canvas><div id="app"></div><aside id="drawer"></aside><dialog id="dlg"></dialog><div id="toasts"></div>
+<script>
+const L=['ru','en','es'],D={
+list:['Записи','Bookings','Citas'],stats:['Аналитика','Analytics','Analítica'],set:['Настройки','Settings','Ajustes'],add:['Новая заявка','New booking','Nueva cita'],find:['Поиск: номер, авто, телефон','Search: plate, car, phone','Buscar: matrícula, coche, teléfono'],empty:['Заявок нет. Добавьте первую.','No bookings. Add the first one.','No hay citas. Añade la primera.'],
+plate:['Госномер','Plate','Matrícula'],brand:['Марка','Make','Marca'],model:['Модель','Model','Modelo'],vtype:['Тип ТС','Vehicle type','Tipo de vehículo'],works:['Работы и стёкла','Glass and work','Cristales y trabajos'],date:['Дата','Date','Fecha'],time:['Время','Time','Hora'],phone:['Телефон','Phone','Teléfono'],total:['Стоимость, ₽','Total, ₽','Importe, ₽'],prepaid:['Предоплата','Prepayment','Anticipo'],prepay:['Сумма предоплаты, ₽','Prepaid, ₽','Anticipo, ₽'],method:['Способ оплаты','Method','Forma de pago'],rest:['Остаток','Balance','Saldo'],status:['Статус','Status','Estado'],
+car:['Легковой','Car','Turismo'],suv:['Кроссовер / Внедорожник','Crossover / SUV','SUV / Todoterreno'],van:['Коммерческий / Фургон','Van','Furgoneta'],truck:['Грузовой','Truck','Camión'],other:['Другое','Other','Otro'],
+front:['Лобовое','Windscreen','Parabrisas'],rear:['Заднее','Rear window','Luneta'],side:['Боковое','Side window','Lateral'],vent:['Форточка','Quarter glass','Ventanilla'],chip:['Ремонт скола/трещины','Chip/crack repair','Reparar impacto/grieta'],reinstall:['Вклейка/переустановка','Refitting','Reinstalación'],
+new:['Новая','New','Nueva'],work:['В работе','In progress','En curso'],done:['Готово','Done','Lista'],cancel:['Отменено','Cancelled','Anulada'],cash:['Наличные','Cash','Efectivo'],transfer:['Перевод','Transfer','Transferencia'],card:['Карта','Card','Tarjeta'],
+save:['Сохранить','Save','Guardar'],close:['Закрыть','Close','Cerrar'],del:['Удалить','Delete','Eliminar'],ask:['Удалить заявку безвозвратно?','Delete this booking permanently?','¿Eliminar la cita para siempre?'],saved:['Заявка сохранена','Booking saved','Cita guardada'],deleted:['Заявка удалена','Booking deleted','Cita eliminada'],bad:['Предоплата должна быть от 0 до стоимости','Prepayment must be between 0 and total','El anticipo debe estar entre 0 y el total'],
+d7:['7 дней','7 days','7 días'],d30:['30 дней','30 days','30 días'],d90:['Сезон (90 дней)','Season (90 days)','Temporada (90 días)'],all:['Всё время','All time','Todo'],count:['Всего заявок','Bookings','Citas'],rev:['Выручка','Revenue','Ingresos'],got:['Предоплаты','Prepayments','Anticipos'],due:['К оплате','Outstanding','Pendiente'],avg:['Средний чек','Average ticket','Ticket medio'],share:['Доля завершённых','Completion rate','Completadas'],dyn:['Записи по датам','Bookings by date','Citas por fecha'],money:['Выручка по датам','Revenue by date','Ingresos por fecha'],
+theme:['Тема','Theme','Tema'],winter:['Зимний режим','Winter mode','Modo invierno'],snow:['Интенсивность снега','Snow intensity','Intensidad de nieve'],santa:['Полёт Санты','Santa flight','Vuelo de Santa'],notify:['Уведомления Windows','Windows notifications','Notificaciones'],sound:['Звук','Sound','Sonido'],backup:['Резервная копия базы','Back up database','Copia de seguridad'],ok:['Готово','Done','Hecho']};
+const $=s=>document.querySelector(s),t=k=>D[k]?D[k][L.indexOf(S.lang)]:k;
+const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rub=n=>Math.round(n).toLocaleString('ru-RU')+' ₽',iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const VT=['car','suv','van','truck','other'],WK=['front','rear','side','vent','chip','reinstall'],ST=['new','work','done','cancel'],PM=['cash','transfer','card'];
+let S={lang:'ru',theme:'graphite',winter:true,snow:60,santa:true,notify:true,sound:true},O=[],page='list',period='all',q='',cur;
+const opts=(a,v)=>a.map(x=>`<option value="${x}" ${x==v?'selected':''}>${t(x)}</option>`).join('');
+function toast(k){const e=document.createElement('div');e.textContent=t(k);$('#toasts').append(e);setTimeout(()=>e.remove(),3000)}
+async function reload(){const r=await pywebview.api.load();O=r.orders;Object.assign(S,r.settings);render()}
+async function setS(k,v){S[k]=v;await pywebview.api.set(k,v);render()}
+function render(){document.body.dataset.theme=S.theme;document.documentElement.lang=S.lang;
+$('#app').innerHTML=`<header><img src="icon.png" width="48" height="48" alt=""><h1>Автостекло40</h1><small>Калуга, ул. Зерновая, 22, стр. 4<br>+7 (953) 465-53-63, avtosteklo.ru</small><button class="${S.winter?'on':''}" onclick="setS('winter',!S.winter)">${t('winter')}</button>${L.map(l=>`<button class="${l==S.lang?'on':''}" onclick="setS('lang','${l}')">${l.toUpperCase()}</button>`).join('')}</header>
+<nav>${['list','stats','set'].map(p=>`<button class="${p==page?'on':''}" onclick="page='${p}';render()">${t(p)}</button>`).join('')}<button class="main" onclick="edit()">${t('add')}</button></nav><main>${({list,stats,set:prefs})[page]()}</main>`;
+if(page=='list')rows()}
+function list(){return `<input style="width:100%" placeholder="${t('find')}" value="${esc(q)}" oninput="q=this.value;rows()"><div id="rows"></div>`}
+function rows(){const a=O.filter(o=>[o.plate,o.brand,o.model,o.phone].join(' ').toLowerCase().includes(q.toLowerCase()));
+$('#rows').innerHTML=a.map(o=>`<div class="row"><span class="plate">${esc(o.plate)}</span><div>${esc(o.brand)} ${esc(o.model)}, ${t(o.vtype)}<br><span class="mut">${o.works.map(t).join(', ')}</span></div><div>${esc(o.date)} ${esc(o.time)}<br>${esc(o.phone)}</div><div>${rub(o.total)}<br>${o.prepaid?`<span class="badge">${t('prepaid')} ${rub(o.prepay)}, ${t(o.method)}</span> ${t('rest')} ${rub(o.total-o.prepay)}`:''}</div><select onchange="quick(${o.id},this.value)">${opts(ST,o.status)}</select><button onclick="edit(${o.id})">✎</button><button onclick="ask(${o.id})">${t('del')}</button></div>`).join('')||`<p class="mut">${t('empty')}</p>`}
+async function quick(id,v){const o=O.find(x=>x.id==id);await pywebview.api.save({...o,status:v});done('saved',o.plate)}
+async function done(k,p){toast(k);pywebview.api.notify(t(k),p);await reload()}
+function edit(id){const n=new Date();cur=id?structuredClone(O.find(o=>o.id==id)):{plate:'',brand:'',model:'',vtype:'car',works:[],date:iso(n),time:n.toTimeString().slice(0,5),phone:'+7 ',total:0,prepaid:0,prepay:0,method:'cash',status:'new'};
+const f=(k,type='text',x='')=>`<label>${t(k)}<input name="${k}" type="${type}" value="${esc(cur[k])}" ${x}></label>`,sel=(k,a)=>`<label>${t(k)}<select name="${k}">${opts(a,cur[k])}</select></label>`;
+$('#drawer').innerHTML=`<form onsubmit="submitForm(event)" oninput="calc()">${f('plate','text','required maxlength="12" style="text-transform:uppercase"')}${f('brand')}${f('model')}${sel('vtype',VT)}
+<p class="mut">${t('works')}</p><div class="bar">${WK.map(w=>`<button type="button" class="${cur.works.includes(w)?'on':''}" onclick="this.classList.toggle('on')" data-w="${w}">${t(w)}</button>`).join('')}</div>
+${f('date','date','required')}${f('time','time','required')}${f('phone','tel')}${f('total','number','min="0"')}
+<label><input type="checkbox" name="prepaid" ${cur.prepaid?'checked':''}> ${t('prepaid')}</label><div id="pre">${f('prepay','number','min="0"')}${sel('method',PM)}<p id="rest"></p></div>${sel('status',ST)}
+<div class="bar"><button class="main">${t('save')}</button><button type="button" onclick="shut()">${t('close')}</button></div></form>`;calc();$('#drawer').classList.add('open')}
+function calc(){const f=$('#drawer form');$('#pre').hidden=!f.prepaid.checked;$('#rest').textContent=t('rest')+': '+rub(f.total.value-f.prepay.value)}
+const shut=()=>$('#drawer').classList.remove('open');
+async function submitForm(e){e.preventDefault();const f=e.target,o={...cur,...Object.fromEntries(new FormData(f))};
+o.plate=o.plate.trim().toUpperCase();o.total=+o.total;o.prepaid=f.prepaid.checked?1:0;o.prepay=o.prepaid?+o.prepay:0;o.works=[...f.querySelectorAll('[data-w].on')].map(b=>b.dataset.w);
+if(o.prepay<0||o.prepay>o.total)return toast('bad');await pywebview.api.save(o);shut();done('saved',o.plate)}
+function ask(id){const d=$('#dlg');d.innerHTML=`<p>${t('ask')}</p><form method="dialog" class="bar"><button value="y" class="main">${t('del')}</button><button>${t('close')}</button></form>`;d.returnValue='';
+d.onclose=async()=>{if(d.returnValue=='y'){const p=O.find(o=>o.id==id).plate;await pywebview.api.delete(id);done('deleted',p)}};d.showModal()}
+function filtered(){if(period=='all')return O;const d=new Date(),end=iso(d);d.setDate(d.getDate()-period+1);const from=iso(d);return O.filter(o=>o.date>=from&&o.date<=end)}
+const sum=(a,f)=>a.reduce((s,o)=>s+f(o),0);
+function bars(title,pairs,fmt=String){const m=Math.max(1,...pairs.map(p=>p[1]));return `<div class="box"><h3>${title}</h3>${pairs.map(([k,v])=>`<span>${k}: ${fmt(v)}</span><div class="track"><i style="width:${v/m*100}%"></i></div>`).join('')}</div>`}
+function stats(){const a=filtered(),live=a.filter(o=>o.status!='cancel'),fin=a.filter(o=>o.status=='done');
+const key=o=>period!='all'&&period<=30?o.date:o.date.slice(0,7),keys=[...new Set(a.map(key))].sort();
+const k=[['count',a.length],['rev',rub(sum(fin,o=>o.total))],['got',rub(sum(live,o=>o.prepay))],['due',rub(sum(live.filter(o=>o.status!='done'),o=>o.total-o.prepay))],['avg',rub(sum(live,o=>o.total)/(live.length||1))],['share',Math.round(fin.length/(live.length||1)*100)+'%']];
+return `<div class="bar">${[[7,'d7'],[30,'d30'],[90,'d90'],['all','all']].map(([v,n])=>`<button class="${v==period?'on':''}" onclick="period=${typeof v=='number'?v:"'all'"};render()">${t(n)}</button>`).join('')}<button onclick="exp('csv')">CSV</button><button onclick="exp('json')">JSON</button></div>
+<div class="grid">${k.map(([n,v])=>`<div class="box">${t(n)}<b class="big">${v}</b></div>`).join('')}</div><div class="grid">
+${bars(t('dyn'),keys.map(x=>[x,a.filter(o=>key(o)==x).length]))}${bars(t('money'),keys.map(x=>[x,sum(fin.filter(o=>key(o)==x),o=>o.total)]),rub)}
+${bars(t('vtype'),VT.map(v=>[t(v),a.filter(o=>o.vtype==v).length]))}${bars(t('works'),WK.map(w=>[t(w),a.filter(o=>o.works.includes(w)).length]))}</div>`}
+async function exp(type){const a=filtered(),cols=['id','plate','brand','model','vtype','works','date','time','phone','total','prepay','method','status'];
+const cell=v=>{v=String(v??'');if(/^[=+\-@]/.test(v)&&!/^\+[\d ()-]+$/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+const text=type=='json'?JSON.stringify(a,null,2):'\ufeff'+[cols,...a.map(o=>cols.map(c=>Array.isArray(o[c])?o[c].map(t).join(', '):o[c]))].map(r=>r.map(cell).join(';')).join('\r\n');
+if(await pywebview.api.export('report.'+type,text))toast('ok')}
+function prefs(){const c=k=>`<label><input type="checkbox" ${S[k]?'checked':''} onchange="setS('${k}',this.checked)"> ${t(k)}</label>`;
+return `<div class="box" style="max-width:480px"><label>${t('theme')}<select onchange="setS('theme',this.value)">${[['graphite','Graphite Glass'],['frost','Frost Midnight'],['light','Service Light']].map(([v,n])=>`<option value="${v}" ${v==S.theme?'selected':''}>${n}</option>`).join('')}</select></label>${c('winter')}${c('santa')}
+<label>${t('snow')}<input type="range" min="0" max="100" value="${S.snow}" onchange="setS('snow',+this.value)"></label>${c('notify')}${c('sound')}<button onclick="pywebview.api.backup().then(r=>r&&toast('ok'))">${t('backup')}</button><p class="mut">Developed by Ryan Developer</p></div>`}
+// winter layer
+const cv=$('#fx'),g=cv.getContext('2d');let W,H,last=0,sx=-400,trail=[];
+function size(){const r=devicePixelRatio;W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0)}addEventListener('resize',size);size();
+const flakes=Array.from({length:300},(_,i)=>{const z=i%3;return{x:Math.random(),y:Math.random(),r:[1,1.8,3][z]*(.7+Math.random()*.6),v:[14,24,40][z],a:[.3,.5,.75][z],p:Math.random()*7}});
+const dot=(x,y,r)=>{g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+const oval=(x,y,a,b,r=0)=>{g.beginPath();g.ellipse(x,y,a,b,r,0,7);g.fill()};
+const line=(...p)=>{g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke()};
+function deer(x,y,s){g.fillStyle=g.strokeStyle='#a9825f';g.lineWidth=2;oval(x,y,13,6);line(x+9,y-2,x+16,y-12);oval(x+19,y-13,6,3.5,.4);
+line(x+16,y-15,x+13,y-24,x+8,y-27);line(x+13,y-24,x+17,y-29);[-9,-5,6,10].forEach((d,i)=>{const w=Math.sin(s+i*1.4)*5;line(x+d,y+3,x+d+w/2,y+10,x+d+w,y+16)})}
+function santa(x,y,s){g.strokeStyle='#e8c66a';g.lineWidth=1;line(x+22,y,x+200,y-6);
+for(let i=0;i<4;i++)deer(x+65+i*42,y+Math.sin(s*.5+i)*3,s+i);
+g.fillStyle='#8d1f2d';g.beginPath();g.moveTo(x-38,y-6);g.quadraticCurveTo(x-30,y+18,x+18,y+10);g.quadraticCurveTo(x+34,y+4,x+28,y-10);g.lineTo(x+16,y+1);g.lineTo(x-24,y+1);g.fill();
+g.strokeStyle='#e8c66a';g.lineWidth=2;line(x-36,y+19,x+24,y+19,x+34,y+11);line(x-22,y+12,x-22,y+19);line(x+10,y+12,x+10,y+19);
+g.fillStyle='#5b4630';oval(x-24,y-8,11,11);g.fillStyle='#c92f3d';oval(x-2,y-8,10,12);g.beginPath();g.moveTo(x-5,y-26);g.lineTo(x+7,y-26);g.lineTo(x-12,y-38);g.fill();
+g.fillStyle='#f1c7a8';dot(x+1,y-23,5);g.fillStyle='#fff';oval(x+4,y-18,5,4);dot(x-12,y-38,2.5)}
+function frame(ts){const dt=Math.min((ts-last)/1000,.05),s=ts/1000;last=ts;g.clearRect(0,0,W,H);
+if(S.winter){const wind=Math.sin(s*.13)*10,flake=document.body.dataset.theme=='light'?'90,135,170':'255,255,255';
+flakes.slice(0,S.snow*3).forEach(f=>{f.y+=f.v*dt/H;f.x+=(wind+Math.sin(s*.8+f.p)*9)*dt/W;if(f.y>1.02){f.y=-.02;f.x=Math.random()}f.x=(f.x+1)%1;
+g.fillStyle=`rgba(${flake},${f.a*.25})`;dot(f.x*W,f.y*H,f.r*1.8);g.fillStyle=`rgba(${flake},${f.a})`;dot(f.x*W,f.y*H,f.r)});
+if(S.santa){sx+=42*dt;if(sx>W+300){sx=-500;trail=[]}const y=75+Math.sin(sx/150)*25;
+if(Math.random()<dt*25)trail.push({x:sx-40,y:y+8+Math.random()*12,l:1});trail=trail.filter(p=>(p.l-=dt*.4)>0);
+trail.forEach(p=>{g.fillStyle=`rgba(232,198,106,${p.l*(.5+.5*Math.sin(s*9+p.x))})`;dot(p.x,p.y,1.8)});
+g.globalAlpha=.9;santa(sx,y,s*5);g.globalAlpha=1}}
+requestAnimationFrame(frame)}requestAnimationFrame(frame);
+addEventListener('pywebviewready',reload);
+</script>
