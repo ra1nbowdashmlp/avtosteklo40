@@ -1,35 +1,17 @@
-name: Build Windows EXE
-
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main ]
-
+name: Build exe
+on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: windows-latest
-
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v4
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          if (Test-Path requirements.txt) { pip install -r requirements.txt }
-          pip install pyinstaller pywebview
-
-      - name: Build EXE
-        run: |
-          pyinstaller --noconfirm --onefile --windowed --name "Avtosteklo40" --icon "icon.ico" --add-data "schema.sql;." --add-data "icon.ico;." app.py
-
-      - name: Upload EXE artifact
-        uses: actions/upload-artifact@v4
+      - run: pip install pywebview winotify pyinstaller
+      - run: pyinstaller --noconfirm --clean --onefile --windowed --name Avtosteklo40 --icon icon.ico app.py
+      - uses: actions/upload-artifact@v4
         with:
-          name: Avtosteklo40-windows
+          name: Avtosteklo40-exe
           path: dist/Avtosteklo40.exe
+          if-no-files-found: error
